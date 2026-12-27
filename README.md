@@ -443,7 +443,7 @@ Environment variables:
 | `BREEZE_ASR_DEVICE` | `auto` | `auto`, `cuda`, or `cpu`. |
 | `BREEZE_ASR_COMPUTE_TYPE` | `int8` | Compute type for custom ASR device values. |
 | `BREEZE_ASR_CONCURRENCY` | `1` | Maximum concurrent ASR transcriptions. |
-| `BREEZE_ASR_PROVIDER` | `faster-whisper` | Set `mock` for development without ASR dependencies. |
+| `BREEZE_ASR_PROVIDER` | `faster-whisper` | `faster-whisper` (default, local offline-first), `colab` (opt-in Colab GPU remote ASR), or `mock` (dev without ASR deps). |
 | `BREEZE_ASR_LOAD_ON_STARTUP` | `1` | Load Whisper during server startup. |
 | `BREEZE_ASR_NO_SPEECH_PROB_THRESHOLD` | `0.6` | Drop low-energy ASR results above this Whisper no-speech probability. |
 | `BREEZE_ASR_HALLUCINATION_RMS_THRESHOLD` | `0.02` | RMS ceiling used when filtering likely silence hallucinations. |
@@ -482,6 +482,10 @@ Environment variables:
 | `BREEZE_VOICE_LANGUAGE` | `zh` | Default language for text-to-speech synthesis. |
 | `BREEZE_VOICE_CHECKPOINTS_DIR` | `checkpoints_v2` | Location of the OpenVoice v2 checkpoints. |
 | `BREEZE_VOICE_MOCK_WARMUP_SECONDS` | `0.9` | Simulated mock model-load time so the progress bar is visible. |
+| `BREEZE_COLAB_URL` | `""` | Opt-in HTTPS URL of the Colab GPU remote ASR worker (only used when `BREEZE_ASR_PROVIDER=colab`). |
+| `BREEZE_COLAB_TOKEN` | `""` | Bearer token for `BREEZE_COLAB_URL` (never logged). |
+| `BREEZE_COLAB_MODEL` | `breeze-asr-26-ct2-fp16` | Model identifier reported when running `BREEZE_ASR_PROVIDER=colab`. |
+| `BREEZE_COLAB_TIMEOUT_SECONDS` | `120.0` | HTTP request timeout for remote Colab GPU transcription. |
 
 On an RTX 3060, `auto` tries CUDA with `float16`, then CUDA with `int8_float16`, then CPU with `int8`.
 

@@ -173,6 +173,11 @@ class Settings:
     voice_language: str = "zh"
     voice_checkpoints_dir: str = "checkpoints_v2"
     voice_mock_warmup_seconds: float = 0.9
+    # Opt-in Google Colab GPU remote ASR (only active when BREEZE_ASR_PROVIDER=colab).
+    colab_url: str = ""
+    colab_token: str = ""
+    colab_model: str = "breeze-asr-26-ct2-fp16"
+    colab_timeout_seconds: float = 120.0
 
 
 def _resolve_vad() -> tuple[str, str]:
@@ -285,4 +290,9 @@ def get_settings() -> Settings:
         voice_language=os.getenv("BREEZE_VOICE_LANGUAGE", "zh"),
         voice_checkpoints_dir=os.getenv("BREEZE_VOICE_CHECKPOINTS_DIR", "checkpoints_v2"),
         voice_mock_warmup_seconds=max(0.0, _float_env("BREEZE_VOICE_MOCK_WARMUP_SECONDS", 0.9)),
+        colab_url=os.getenv("BREEZE_COLAB_URL", "").strip(),
+        colab_token=os.getenv("BREEZE_COLAB_TOKEN", "").strip(),
+        colab_model=os.getenv("BREEZE_COLAB_MODEL", "breeze-asr-26-ct2-fp16").strip()
+        or "breeze-asr-26-ct2-fp16",
+        colab_timeout_seconds=max(1.0, _float_env("BREEZE_COLAB_TIMEOUT_SECONDS", 120.0)),
     )

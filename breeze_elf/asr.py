@@ -453,6 +453,10 @@ def resolve_breeze_model_dir(settings: Settings, model: str | None = None) -> Pa
 
 def build_asr_from_env(settings: Settings | None = None) -> ASREngine:
     settings = settings or get_settings()
+    if settings.asr_provider.strip().lower() == "colab":
+        from .colab_asr import build_colab_asr
+
+        return build_colab_asr(settings)
     if settings.asr_provider.strip().lower() == "mock":
         return MockASR()
     if settings.asr_model.strip() == "breeze":
