@@ -2614,3 +2614,19 @@ const requestedPage =
 if (requestedPage === "voice" || document.body.dataset.page === "voice") {
   showPage("voice");
 }
+
+// One-click handoff from Transcribe page directly into 簡譜唱歌 without JSON export/re-upload.
+document.addEventListener("breeze:send-to-voice", (event) => {
+  const blocks = event.detail?.blocks;
+  if (!Array.isArray(blocks) || !blocks.length || state.busy) {
+    return;
+  }
+  showPage("voice");
+  showVoicePanel("sing");
+  const virtualFile = new File(
+    [JSON.stringify({ blocks })],
+    "目前逐字稿.json",
+    { type: "application/json" },
+  );
+  void loadTranscriptFile(virtualFile);
+});

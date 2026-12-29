@@ -1,89 +1,29 @@
 # CLAUDE.md — Breeze Elf working rules
 
-Local-first realtime speech transcription and music analysis (FastAPI + faster-whisper/CT2
-backend, frameless frontend). Traditional Chinese is the product's first language; **these
-agent-facing docs are English**. This file is long-term memory across conversations: it
-holds only principles and hard rules that do not expire with a single feature.
+Local-first realtime speech transcription, music/jianpu analysis, and voice studio (FastAPI + faster-whisper/CT2 backend, frameless PWA frontend). Traditional Chinese is the product UI language; agent docs are English.
 
 ## Document map
 
-| File | Role |
-|---|---|
-| `CLAUDE.md` (this file) | Principles and hard rules — read before starting |
-| `計畫.md` | Current open work — the starting point for the next conversation; update it when something lands |
-| `TRAINING_PLAN.md` | Training plan and execution log (referenced by code comments — do not delete, do not renumber sections) |
-| `README.md` | User documentation in Traditional Chinese; new features and settings must be mirrored there |
+- `CLAUDE.md` — Hard rules & commands (this file).
+- `計畫.md` — Open work only; update when tasks land.
+- `TRAINING_PLAN.md` (archive target: `docs/archive/TRAINING_PLAN.md`) — Historical ALT training plan & execution log; do not renumber sections (referenced by code comments).
+- `README.md` — User-facing documentation; mirror new settings and features there.
 
-(History: `ROADMAP.md` and `OPTIMIZATION_PLAN.md` were completed and removed; their lessons
-are folded in here, details in git history.)
+## Hard rules
 
-## Core principles
+1. **Offline-first & privacy.** Never download models at runtime; models point to local dirs and raise a clear error or no-op when missing. Audio, voiceprints, and transcripts stay local (Colab GPU is strictly opt-in).
+2. **Inference venv stays torch-free.** Runtime uses `ctranslate2` + `onnxruntime` + `numpy`. Heavy opt-in extras (`enhance`, `translate`, `diarize`, `voice`) follow the Protocol + Null fallback + `build_*(settings)` pattern. Keep training torch in an isolated venv (cuDNN/DLL conflict risk).
+3. **Licensing red line.** NC datasets/models (NLLB, MIR-1K, …) are opt-in only and labelled in `README.md`; commercial path uses Apache-2.0 / MIT / CC-BY / self-built data only.
+4. **Never overwrite `models/breeze-asr-25-ct2`.** Deploy fine-tuned models to new dirs via `tools/deploy_model.py` (`models/presets.json`, hot-reloaded per request). After any HF → CT2 conversion, run a round-trip consistency check and verify word timestamps did not regress (jianpu/alignment depend on them).
+5. **Single source of truth.** Hallucination filtering lives only in `breeze_elf/hallucination.py`; eval text normalization only in `tools/text_norm.py`.
+6. **Web PWA cache sync.** Editing any cached asset under `web/` requires bumping its `?v=` in `web/index.html`, import specifiers, and `web/service-worker.js` (`CACHE_NAME` + `ASSETS`). Enforced by `tests/test_web_assets.py` and `tools/check_web_bump.py`.
+7. **Transcript block schema (3 places).** Adding a field to a transcript block requires updating `serializeBlocksForSave`, `normalizeTranscriptBlockForRestore`, and session persist together. Derived data (speaker, translation) attaches to `final` events only.
+8. **Shared inference objects need a lock** when `asr_concurrency > 1` (mirror `DeepFilterEnhancer._lock`).
+9. **Tests use `unittest.TestCase`.** CI runs `unittest discover`; pytest-style module-level `def test_*` functions are skipped in CI.
 
-1. **Fully local, offline first.** Never sneak in a model download — models always point at
-   a local directory, and a missing directory must raise a clear error or no-op. Offline is
-   enforced by code, not declared in docs. Privacy-sensitive data (audio, voice prints,
-   transcripts) never leaves the machine.
-2. **Heavy features are opt-in extras that no-op when dependencies are missing.** Follow the
-   `enhance.py` pattern: protocol + Null implementation + `build_*(settings)` factory. When
-   a dependency or model is absent, fall back to Null; core functionality is unaffected.
-3. **The inference side stays torch-free** — ctranslate2 + onnxruntime + numpy only. When
-   training needs torch, use a **fully isolated environment**; never contaminate the
-   inference venv (cuDNN/DLL conflicts have bitten repeatedly).
-4. **Licensing is a red line.** NC (non-commercial) datasets and models (NLLB, MIR-1K, …)
-   are never enabled by default and are labelled in README; the commercial line uses only
-   Apache/CC-BY/self-built data.
-5. **No baseline, no training and no optimisation.** Measure first, then change, and measure
-   each change's gain separately. Training-free knob sweeps always outrank fine-tuning — if
-   a knob beats LoRA, ship the knob as a product setting. When results are poor, suspect the
-   data before the hyperparameters (the English line overfitting on 16 songs).
-6. **Single source of truth.** Hallucination decisions live only in
-   `breeze_elf/hallucination.py`; text normalisation only in `tools/text_norm.py`. What the
-   evaluation measures must be the same code the product runs — never write a second copy
-   inside a tool.
-7. **Separate measurement code from numbers.** Pure metric functions must be unit-testable
-   without a GPU. Evaluation normalisation rules determine the conclusions (punctuation,
-   Tâi-lô glosses); after changing a rule, recompute text distances from stored predictions
-   with `tools/rescore.py`. Hallucination rate, alignment error and RTF need audio and
-   timestamps, so those always require re-running `tools/eval_asr.py`.
+## Commands
 
-## Environment and commands
-
-- Python **>=3.11** (onnxruntime ships no cp310 wheel from 1.24 on). CI runs the matrix
-  3.11 / 3.12 / 3.13.
-- **`npm run verify`** runs the same sequence CI does: `uv sync --extra dev` →
-  `uv lock --check` → `npm run check:web` → `ruff check .` → `unittest discover`.
-  `.github/workflows/verify.yml` is the single definition of that sequence; `ci.yml` and
-  `release.yml` both call it so release checks cannot drift from PR checks.
-- **Training and evaluation call `.venv/Scripts/python.exe` directly; never `uv run`** — it
-  syncs `tokenizers` back to 0.23.1 and breaks transformers (the training stack pins
-  0.22.2), and it can replace the manually installed CUDA torch with the CPU build.
-- Write new tests as `unittest.TestCase`. CI runs `unittest discover`, so pytest-style
-  module-level functions **never execute in CI**.
-
-## Hard rules (violating these breaks things)
-
-1. **Never overwrite `models/breeze-asr-25-ct2`** — the stock and fine-tuned models must
-   both exist for A/B.
-2. **Presets have two registration paths.** Env-var-gated builtin presets are read at
-   process start (restart required); dynamic entries written to `models/presets.json` by
-   `tools/deploy_model.py` are re-read on every request (no restart). Use the latter to make
-   something appear on the phone immediately.
-3. **Changing `web/app.js` requires bumping `?v=` and the service worker cache**, or users
-   get the stale version. If a shared module's *exports* change, bump the `?v=` on the
-   import specifier too. Enforced two ways: `tests/test_web_assets.py` checks the versions
-   agree across index.html / import specifiers / service-worker ASSETS, and the CI job
-   `web-cache-bump` (`tools/check_web_bump.py`) fails a PR that edits a cached asset
-   without moving `CACHE_NAME` and that file's `?v=`.
-4. **Adding a field to a transcript block means editing three places**:
-   `serializeBlocksForSave` (whitelist), `normalizeTranscriptBlockForRestore`, and session
-   persist. Miss one and it will not save or will not restore.
-5. **Derived data (speaker, translation, …) attaches to `final` events only**, never to the
-   low-latency `partial`.
-6. **Run a round-trip consistency test after any model conversion (HF → CT2)** — silent
-   conversion errors are the hardest to find (the NLLB flores language-code tokens missing
-   from sentencepiece).
-7. **Shared inference objects need an inference lock when `asr_concurrency > 1`**
-   (mirror `DeepFilterEnhancer._lock`).
-8. **Fine-tuning must not break word timestamps** — jianpu, lyric alignment and intonation
-   scoring all depend on them. Every Breeze training run must execute the speech regression
-   set; roll back on a relative regression of ≥5 %.
+- Verify all (matches CI): `npm run verify` (`uv sync --extra dev` → `uv lock --check` → `npm run check:web` → `uv run ruff check .` → `npm run test`)
+- Web syntax & unit check: `npm run check:web`
+- Diagnostics: `uv run python -m breeze_elf doctor`
+- Training / eval (never `uv run` — avoids overwriting pinned `tokenizers` / CUDA torch): `.venv/Scripts/python.exe tools/eval_asr.py ...`

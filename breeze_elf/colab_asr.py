@@ -57,15 +57,15 @@ def _encode_multipart(
         parts.append(
             f"--{boundary}\r\n"
             f'Content-Disposition: form-data; name="{name}"\r\n\r\n'
-            f"{value}\r\n".encode("utf-8")
+            f"{value}\r\n".encode()
         )
     parts.append(
         f"--{boundary}\r\n"
         f'Content-Disposition: form-data; name="{file_field}"; filename="{filename}"\r\n'
-        f"Content-Type: audio/wav\r\n\r\n".encode("utf-8")
+        f"Content-Type: audio/wav\r\n\r\n".encode()
     )
     parts.append(file_bytes)
-    parts.append(f"\r\n--{boundary}--\r\n".encode("utf-8"))
+    parts.append(f"\r\n--{boundary}--\r\n".encode())
     return b"".join(parts), f"multipart/form-data; boundary={boundary}"
 
 
@@ -334,8 +334,8 @@ def build_colab_asr(settings: Settings) -> ColabASRClient | NullColabASR:
         return NullColabASR()
     if not settings.colab_url.strip() or not settings.colab_token.strip():
         LOGGER.warning(
-            "BREEZE_ASR_PROVIDER=colab requested but BREEZE_COLAB_URL or BREEZE_COLAB_TOKEN is empty; "
-            "returning NullColabASR."
+            "BREEZE_ASR_PROVIDER=colab requested but BREEZE_COLAB_URL or "
+            "BREEZE_COLAB_TOKEN is empty; returning NullColabASR."
         )
         return NullColabASR()
     return ColabASRClient(

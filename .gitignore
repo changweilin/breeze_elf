@@ -8,7 +8,9 @@ __pycache__/
 .mypy_cache/
 .env
 .server.log
+.breeze-clean.log
 .dev-*.log
+*.log
 dist/
 build/
 *.egg-info/

@@ -2037,6 +2037,10 @@ function setTranscriptActions(hasTranscript) {
     // 歌詞對齊要有逐字時間軸可搬,純文字稿沒有東西可對。
     els.lyrics.disabled = DEMO_MODE || state.running || !hasStructuredTranscript();
   }
+  const sendToVoiceBtn = document.querySelector("#send-to-voice");
+  if (sendToVoiceBtn) {
+    sendToVoiceBtn.disabled = DEMO_MODE || state.running || !hasStructuredTranscript();
+  }
   updateAnalyzeButton();
 }
 
@@ -4324,6 +4328,91 @@ document.addEventListener("visibilitychange", () => {
     void persistAudioSession({ force: true });
   }
 });
+
+// Topbar model quick-switch pill, one-click send-to-voice, full-page audio drag-drop, and shortcuts.
+(() => {
+  const pill = document.querySelector("#model-pill");
+  const pillText = document.querySelector("#model-pill-text");
+  if (pill && pillText && els.backend) {
+    const syncPill = () => {
+      const raw = (els.backend.textContent || "").trim();
+      if (!raw || raw === "—") {
+        pillText.textContent = "模型";
+        return;
+      }
+      const parts = raw.split("·").map((s) => s.trim()).filter(Boolean);
+      pillText.textContent = parts[1] || parts[0] || "模型";
+      pill.title = `目前後端：${raw}（點擊切換模型）`;
+    };
+    syncPill();
+    new MutationObserver(syncPill).observe(els.backend, { childList: true, characterData: true, subtree: true });
+    pill.addEventListener("click", openAbout);
+  }
+
+  const sendBtn = document.querySelector("#send-to-voice");
+  if (sendBtn) {
+    sendBtn.addEventListener("click", () => {
+      if (sendBtn.disabled || !state.transcriptBlocks.length) {
+        return;
+      }
+      document.dispatchEvent(
+        new CustomEvent("breeze:send-to-voice", {
+          detail: { blocks: state.transcriptBlocks },
+        }),
+      );
+    });
+  }
+
+  const dropOverlay = document.querySelector("#drop-overlay");
+  let dragDepth = 0;
+  const canDropAudio = (event) =>
+    document.body.dataset.page === "transcribe" &&
+    !els.load.disabled &&
+    Array.from(event.dataTransfer?.types || []).includes("Files");
+
+  window.addEventListener("dragenter", (event) => {
+    if (!canDropAudio(event)) return;
+    event.preventDefault();
+    dragDepth += 1;
+    if (dropOverlay) dropOverlay.hidden = false;
+  });
+  window.addEventListener("dragover", (event) => {
+    if (!canDropAudio(event)) return;
+    event.preventDefault();
+    if (event.dataTransfer) event.dataTransfer.dropEffect = "copy";
+  });
+  window.addEventListener("dragleave", (event) => {
+    if (!canDropAudio(event)) return;
+    dragDepth = Math.max(0, dragDepth - 1);
+    if (dragDepth === 0 && dropOverlay) dropOverlay.hidden = true;
+  });
+  window.addEventListener("drop", (event) => {
+    if (!canDropAudio(event)) return;
+    event.preventDefault();
+    dragDepth = 0;
+    if (dropOverlay) dropOverlay.hidden = true;
+    const file = Array.from(event.dataTransfer?.files || []).find(
+      (f) => f.type.startsWith("audio/") || /\.(wav|mp3|m4a|flac|ogg|webm|opus|aac)$/i.test(f.name),
+    );
+    if (file) {
+      void analyzeFile(file);
+    }
+  });
+
+  document.addEventListener("keydown", (event) => {
+    const tag = (event.target?.tagName || "").toLowerCase();
+    const editing = tag === "input" || tag === "textarea" || tag === "select" || event.target?.isContentEditable;
+    if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "k") {
+      event.preventDefault();
+      if (els.search) openSearchDialog();
+      return;
+    }
+    if (!editing && event.altKey && event.key.toLowerCase() === "r" && document.body.dataset.page === "transcribe") {
+      event.preventDefault();
+      if (!els.toggle.disabled) els.toggle.click();
+    }
+  });
+})();
 
 if ("serviceWorker" in navigator && window.isSecureContext) {
   navigator.serviceWorker.register(new URL("service-worker.js", location.href).href).catch(() => {});

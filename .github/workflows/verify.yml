@@ -14,6 +14,10 @@ on:
         description: Build the wheel as a smoke test of the packaging config.
         type: boolean
         default: true
+      run-static:
+        description: Run interpreter-independent static checks (lock, ruff, web syntax/unit).
+        type: boolean
+        default: true
 
 permissions:
   contents: read
@@ -38,6 +42,7 @@ jobs:
           python-version: ${{ inputs.python-version }}
 
       - name: Set up Node.js
+        if: ${{ inputs.run-static }}
         uses: actions/setup-node@v4
         with:
           node-version: "22"
@@ -47,12 +52,15 @@ jobs:
 
       # A drifted lock silently installs something other than what is committed.
       - name: Check lockfile is current
+        if: ${{ inputs.run-static }}
         run: uv lock --check
 
-      - name: Check web bundle syntax
+      - name: Check web bundle syntax & unit tests
+        if: ${{ inputs.run-static }}
         run: npm run check:web
 
       - name: Lint
+        if: ${{ inputs.run-static }}
         run: uv run ruff check .
 
       # BREEZE_ASR_PROVIDER=mock keeps the suite off Whisper: no model download, no GPU,

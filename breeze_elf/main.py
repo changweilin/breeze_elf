@@ -1789,9 +1789,13 @@ async def _process_windows(
                 # user's preferred spellings (the prompt biasing is best-effort).
                 display_text = _apply_glossary(result.text, replacements)
                 sample_rate = _window_sample_rate(window)
-                summary = summarize_pitch(window.samples, sample_rate)
+                summary = await loop.run_in_executor(
+                    None, summarize_pitch, window.samples, sample_rate
+                )
                 pitch = _pitch_summary_payload(summary)
-                characters = _character_payloads(window, result.words, sample_rate, summary)
+                characters = await loop.run_in_executor(
+                    None, _character_payloads, window, result.words, sample_rate, summary
+                )
                 await send_json(
                     server_event(
                         "partial",

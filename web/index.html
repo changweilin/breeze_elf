@@ -2621,9 +2621,95 @@
           min-width: 38px;
         }
       }
+      /* UI polish: tactile interactions, recording pulse, model quick-switch pill, drag-drop overlay */
+      button,
+      .view-tab,
+      .subtab {
+        transition: transform 0.14s ease, background-color 0.16s ease, border-color 0.16s ease, box-shadow 0.16s ease;
+      }
+      button:not(:disabled):active {
+        transform: scale(0.97);
+      }
+      @keyframes breeze-rec-pulse {
+        0%, 100% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--accent, #2563eb) 36%, transparent); }
+        50% { box-shadow: 0 0 0 8px color-mix(in srgb, var(--accent, #2563eb) 0%, transparent); }
+      }
+      #toggle[aria-pressed="true"] {
+        animation: breeze-rec-pulse 1.8s ease-in-out infinite;
+      }
+      .model-pill {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        max-width: 190px;
+        height: 36px;
+        padding: 0 11px;
+        border-radius: 999px;
+        border: 1px solid var(--border, rgba(128, 128, 128, 0.25));
+        background: var(--surface-2, var(--surface, transparent));
+        color: var(--muted, inherit);
+        font-size: 0.78rem;
+        font-weight: 500;
+        cursor: pointer;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+      .model-pill:hover {
+        border-color: var(--accent, #2563eb);
+        color: var(--ink, inherit);
+      }
+      .model-pill-dot {
+        width: 7px;
+        height: 7px;
+        border-radius: 50%;
+        background: var(--accent, #2563eb);
+        flex: 0 0 auto;
+      }
+      #model-pill-text {
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+      .drop-overlay {
+        position: fixed;
+        inset: 0;
+        z-index: 999;
+        display: grid;
+        place-items: center;
+        background: rgba(15, 23, 42, 0.45);
+        backdrop-filter: blur(6px);
+        pointer-events: none;
+      }
+      .drop-overlay[hidden] {
+        display: none;
+      }
+      .drop-overlay-card {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 6px;
+        padding: 28px 36px;
+        border-radius: 18px;
+        border: 2px dashed var(--accent, #3b82f6);
+        background: var(--surface, #fff);
+        color: var(--ink, #111);
+        box-shadow: 0 20px 50px rgba(0, 0, 0, 0.22);
+      }
+      .drop-overlay-card span {
+        font-size: 0.85rem;
+        color: var(--muted, #666);
+      }
+      @media (max-width: 520px) {
+        .model-pill {
+          max-width: 112px;
+          padding: 0 8px;
+          font-size: 0.72rem;
+        }
+      }
     </style>
   </head>
-  <body data-page="transcribe">
+    <body data-page="transcribe">
+    <div id="drop-overlay" class="drop-overlay" hidden aria-hidden="true"><div class="drop-overlay-card"><strong>放開音檔立即辨識</strong><span>支援 WAV / MP3 / M4A / FLAC / OGG</span></div></div>
     <svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
       <defs>
         <symbol id="i-load" viewBox="0 0 24 24"><path d="M14 3v4a1 1 0 0 0 1 1h4"/><path d="M18 21H6a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h8l5 5v12a1 1 0 0 1-1 1z"/><path d="M12 11v6"/><path d="M9.5 14.5 12 17l2.5-2.5"/></symbol>
@@ -2648,6 +2734,8 @@
         <symbol id="i-summary" viewBox="0 0 24 24"><path d="M5 5h14M5 10h14M5 15h9M5 20h6"/></symbol>
         <symbol id="i-translate" viewBox="0 0 24 24"><path d="M3 5h7"/><path d="M6.5 5v1.5c0 3-1.5 5.2-3.5 6.5"/><path d="M4 9.5c0 2 1.8 3.6 4.5 4.3"/><path d="M12.5 21l3.5-9 3.5 9"/><path d="M13.8 18h4.4"/></symbol>
         <symbol id="i-gear" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 13a1.65 1.65 0 0 0 .33 1.82l.05.05a2 2 0 1 1-2.83 2.83l-.05-.05a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.05.05a2 2 0 1 1-2.83-2.83l.05-.05a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.05-.05a2 2 0 1 1 2.83-2.83l.05.05a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.05-.05a2 2 0 1 1 2.83 2.83l-.05.05a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></symbol>
+        <symbol id="i-lyrics" viewBox="0 0 24 24"><path d="M4 6h10M4 11h8M4 16h6"/><circle cx="16.5" cy="17.5" r="2.2"/><path d="M18.7 17.5V9.5l3.3-.8"/></symbol>
+        <symbol id="i-send-voice" viewBox="0 0 24 24"><path d="M4 12h11"/><path d="M11 8l4 4-4 4"/><circle cx="18.5" cy="16" r="2"/><path d="M20.5 16V8.5l2-.5"/></symbol>
       </defs>
     </svg>
     <div class="pages">
@@ -2658,6 +2746,7 @@
           <h1>聲音工作室</h1>
         </div>
         <div class="header-actions">
+          <button id="model-pill" class="model-pill" type="button" aria-label="切換辨識模型" title="點擊檢視或切換辨識模型"><span class="model-pill-dot" aria-hidden="true"></span><span id="model-pill-text">模型</span></button>
           <!-- 非核心工具(語言/翻譯/慣用詞庫/搜尋)收進齒輪選單,讓收音鍵那一列在手機端維持一排。 -->
           <div class="settings-menu">
             <button id="settings" class="settings-btn" type="button" aria-haspopup="true" aria-expanded="false" aria-controls="settings-panel" aria-label="更多設定與工具" title="更多設定與工具"><svg class="ic" aria-hidden="true"><use href="#i-gear"></use></svg></button>
@@ -2709,7 +2798,8 @@
           </div>
           <div class="bar-actions">
             <button id="analyze" class="mini iconbtn" type="button" disabled aria-label="後處理" title="後處理:用更精準的演算法重新計算每個字的音階與簡譜,並產生基頻分析(後續計算,有進度條)"><svg class="ic" aria-hidden="true"><use href="#i-wand"></use></svg></button>
-            <button id="lyrics" class="mini iconbtn" type="button" disabled aria-label="歌詞對齊" title="歌詞對齊:貼上這首歌的歌詞,用辨識到的時間軸把歌詞對到音檔上,取代聽錯的字"><svg class="ic" aria-hidden="true"><use href="#i-book"></use></svg></button>
+            <button id="lyrics" class="mini iconbtn" type="button" disabled aria-label="歌詞對齊" title="歌詞對齊:貼上這首歌的歌詞,用辨識到的時間軸把歌詞對到音檔上,取代聽錯的字"><svg class="ic" aria-hidden="true"><use href="#i-lyrics"></use></svg></button>
+            <button id="send-to-voice" class="mini iconbtn" type="button" disabled aria-label="送到簡譜唱歌" title="一鍵把目前逐字稿與簡譜送到「變聲工作室 → 簡譜唱歌」，免下載再上傳"><svg class="ic" aria-hidden="true"><use href="#i-send-voice"></use></svg></button>
             <button id="summarize" class="mini iconbtn" type="button" disabled aria-label="摘要" title="摘要逐字稿重點"><svg class="ic" aria-hidden="true"><use href="#i-summary"></use></svg></button>
             <button id="copy" class="mini iconbtn" type="button" disabled aria-label="複製" title="複製逐字稿"><svg class="ic" aria-hidden="true"><use href="#i-copy"></use></svg></button>
             <button id="download" class="mini iconbtn" type="button" disabled aria-label="下載" title="下載逐字稿"><svg class="ic" aria-hidden="true"><use href="#i-download"></use></svg></button>
@@ -3042,15 +3132,15 @@
         </div>
         <div class="about-section">
           <h3>語音分段(VAD)</h3>
-          <p>用 RMS 門檻偵測語句的起點與結束,語句前保留一段 pre-roll、尾端靜音達門檻才收尾,單段最長 12 秒就強制切段,避免延遲累積。</p>
+          <p>支援 Silero VAD 與 RMS 門檻偵測語句起點與結束，語句前保留一段 pre-roll、尾端靜音達門檻才收尾，單段最長 18 秒就強制切段，避免延遲累積。</p>
         </div>
         <div class="about-section">
           <h3>音高偵測</h3>
-          <p>對每個音框做自相關(autocorrelation)並以拋物線內插細化基頻,取中位數與第 10／90 百分位當音高與範圍;靜音或濁音不足的片段不計入。</p>
+          <p>對每個音框以 YIN 基頻演算法搭配拋物線內插細化基頻，取中位數與第 10／90 百分位當音高與範圍；靜音或濁音不足的片段不計入。</p>
         </div>
         <div class="about-section">
           <h3>簡譜與滑音</h3>
-          <p>以每段濁音的中位音高當「1(do)」,換算半音對應到 1–7(#升記號、高低八度以點標示)。同一個字若前後段落在不同音級,判定為滑音並以 ↗／↘ 表示(如 3↗5)。</p>
+          <p>以 Krumhansl-Schmuckler 調性偵測判斷主音「1(do)」，換算半音對應到 1–7（# 升記號、高低八度以點標示）。同一個字若前後段落在不同音級，判定為滑音並以 ↗／↘ 表示（如 3↗5）。</p>
         </div>
         <div class="about-section">
           <h3>音階誤差與強度</h3>
@@ -3168,7 +3258,7 @@
       </form>
     </dialog>
 
-    <script src="./app.js?v=48" type="module"></script>
-    <script src="./voice.js?v=29" type="module"></script>
+    <script src="./app.js?v=49" type="module"></script>
+    <script src="./voice.js?v=30" type="module"></script>
   </body>
 </html>

@@ -162,6 +162,31 @@ def prepare_asr_audio(
 def _highpass_filter(samples: np.ndarray, sample_rate: int, cutoff_hz: float) -> np.ndarray:
     if sample_rate <= 0 or cutoff_hz <= 0 or samples.size < 2:
         return samples
+    n = samples.size
+    if n < 256:
+        return _highpass_filter_scalar(samples, sample_rate, cutoff_hz)
+    rc = 1.0 / (2.0 * np.pi * cutoff_hz)
+    dt = 1.0 / sample_rate
+    alpha = rc / (rc + dt)
+    x = samples.astype(np.float64, copy=False)
+    diff = np.empty(n, dtype=np.float64)
+    diff[0] = 0.0
+    diff[1:] = alpha * (x[1:] - x[:-1])
+    if alpha <= 0.0:
+        return diff.astype(samples.dtype, copy=False)
+    ir_len = min(n, max(2, int(math.ceil(math.log(1e-6) / math.log(alpha))) + 1))
+    kernel = alpha ** np.arange(ir_len, dtype=np.float64)
+    fft_size = 1 << (n + ir_len - 2).bit_length()
+    filtered = np.fft.irfft(
+        np.fft.rfft(diff, fft_size) * np.fft.rfft(kernel, fft_size),
+        fft_size,
+    )[:n]
+    return filtered.astype(samples.dtype, copy=False)
+
+
+def _highpass_filter_scalar(samples: np.ndarray, sample_rate: int, cutoff_hz: float) -> np.ndarray:
+    if sample_rate <= 0 or cutoff_hz <= 0 or samples.size < 2:
+        return samples
 
     rc = 1.0 / (2.0 * np.pi * cutoff_hz)
     dt = 1.0 / sample_rate

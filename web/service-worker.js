@@ -1,10 +1,10 @@
-const CACHE_NAME = "breeze-elf-v76";
+const CACHE_NAME = "breeze-elf-v77";
 const ASSETS = [
   "./",
   "./app.js",
-  "./app.js?v=48",
+  "./app.js?v=49",
   "./voice.js",
-  "./voice.js?v=29",
+  "./voice.js?v=30",
   "./audio-utils.js",
   "./audio-utils.js?v=2",
   "./audio-worklet.js",
