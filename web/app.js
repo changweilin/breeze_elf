@@ -4244,6 +4244,16 @@ async function analyzePitch() {
       ? `,音準 ${Math.round(result.intonation.score)} 分`
       : "";
     flashStats(`後處理完成(${result.characterCount || 0} 字${tonic}${tempo}${meter}${intonation})`);
+    if (Number.isFinite(result.tempoBpm)) {
+      document.dispatchEvent(
+        new CustomEvent("breeze:tempo-updated", {
+          detail: {
+            tempoBpm: Number(result.tempoBpm),
+            beatsPerMeasure: Number.isFinite(result.beatsPerMeasure) ? Number(result.beatsPerMeasure) : 4,
+          },
+        }),
+      );
+    }
   } catch (error) {
     flashStats(error.message || "後處理失敗");
   } finally {
@@ -4362,6 +4372,60 @@ document.addEventListener("visibilitychange", () => {
       );
     });
   }
+
+  const bpmBar = document.querySelector("#bpm-adjust");
+  const bpmLabel = document.querySelector("#bpm-adjust-label");
+  const bpmHalf = document.querySelector("#bpm-half");
+  const bpmDouble = document.querySelector("#bpm-double");
+  let currentTempo = { bpm: 0, beatsPerMeasure: 4 };
+
+  const renderTempoBar = () => {
+    if (!bpmBar || !bpmLabel) return;
+    if (!Number.isFinite(currentTempo.bpm) || currentTempo.bpm <= 0) {
+      bpmBar.hidden = true;
+      return;
+    }
+    bpmBar.hidden = false;
+    bpmLabel.textContent = `節拍 ${Math.round(currentTempo.bpm)} BPM · ${currentTempo.beatsPerMeasure}/4`;
+    if (bpmHalf) bpmHalf.disabled = currentTempo.bpm / 2 < 30;
+    if (bpmDouble) bpmDouble.disabled = currentTempo.bpm * 2 > 240;
+  };
+
+  const rescaleTempo = (factor) => {
+    const nextBpm = currentTempo.bpm * factor;
+    if (!Number.isFinite(nextBpm) || nextBpm < 30 || nextBpm > 240) return;
+    currentTempo.bpm = nextBpm;
+    const measureBeats = Math.max(1, currentTempo.beatsPerMeasure || 4);
+    let beatCursor = 0;
+    for (const block of state.transcriptBlocks) {
+      for (const ch of block.characters || []) {
+        if (Number.isFinite(ch.beats) && ch.beats > 0) {
+          ch.beats = Number((ch.beats * factor).toFixed(3));
+          ch.barBefore =
+            beatCursor > 0 &&
+            Math.floor(beatCursor / measureBeats) > Math.floor((beatCursor - ch.beats) / measureBeats);
+          beatCursor += ch.beats;
+        } else {
+          ch.barBefore = false;
+        }
+      }
+    }
+    renderTempoBar();
+    renderTranscriptView({ scrollToEnd: false });
+    scheduleSessionPersist();
+    flashStats(`已調整節拍為 ${Math.round(nextBpm)} BPM（${factor > 1 ? "×2" : "÷2"}）`);
+  };
+
+  document.addEventListener("breeze:tempo-updated", (event) => {
+    const bpm = Number(event.detail?.tempoBpm);
+    const beatsPerMeasure = Number(event.detail?.beatsPerMeasure) || 4;
+    if (Number.isFinite(bpm) && bpm > 0) {
+      currentTempo = { bpm, beatsPerMeasure };
+      renderTempoBar();
+    }
+  });
+  bpmHalf?.addEventListener("click", () => rescaleTempo(0.5));
+  bpmDouble?.addEventListener("click", () => rescaleTempo(2));
 
   const dropOverlay = document.querySelector("#drop-overlay");
   let dragDepth = 0;

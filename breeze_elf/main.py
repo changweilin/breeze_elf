@@ -1506,6 +1506,9 @@ class StreamState:
     # so the next utterance can tell a disjoint segment (real repeat → keep) from
     # a force-split continuation that re-includes the pre-roll (overlap → trim).
     last_segment_end: float | None = None
+    # Rolling session-level pitch notes (hz, duration_s) so live per-utterance
+    # tonic estimation stays stable across phrases instead of jumping per sentence.
+    pitch_notes: list[tuple[float | None, float]] = field(default_factory=list)
 
 
 @app.websocket("/ws/audio")
@@ -1794,7 +1797,13 @@ async def _process_windows(
                 )
                 pitch = _pitch_summary_payload(summary)
                 characters = await loop.run_in_executor(
-                    None, _character_payloads, window, result.words, sample_rate, summary
+                    None,
+                    _character_payloads,
+                    window,
+                    result.words,
+                    sample_rate,
+                    summary,
+                    state.pitch_notes,
                 )
                 await send_json(
                     server_event(
@@ -1958,6 +1967,7 @@ def _character_payloads(
     words: tuple[WordTiming, ...],
     sample_rate: int,
     summary: PitchSummary,
+    session_notes: list[tuple[float | None, float]] | None = None,
 ) -> list[dict[str, Any]]:
     """Per-character timing, pitch, slide, tuning, and intensity analysis."""
     segments = _split_words_to_chars(words)
@@ -1973,7 +1983,14 @@ def _character_payloads(
     # short to show a key. The offline 校準音準 pass re-estimates it once over
     # the whole piece, which is where the estimate is actually reliable.
     notes = [(seg.median_hz, end - start) for _, start, end, seg in analyzed]
-    tonic = estimate_tonic(notes).hz or (summary.median_hz or 0.0)
+    if session_notes is not None:
+        session_notes.extend((hz, dur) for hz, dur in notes if hz and hz > 0 and dur > 0)
+        if len(session_notes) > 240:
+            del session_notes[:-240]
+        tonic_source = session_notes
+    else:
+        tonic_source = notes
+    tonic = estimate_tonic(tonic_source).hz or (summary.median_hz or 0.0)
 
     return [
         _character_payload(window, char, start, end, seg, tonic)

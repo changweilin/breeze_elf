@@ -2706,6 +2706,32 @@
           font-size: 0.72rem;
         }
       }
+      .bpm-adjust {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        padding: 6px 12px;
+        margin: 0 0 8px;
+        border-radius: 10px;
+        background: var(--surface-2, var(--surface, transparent));
+        border: 1px solid var(--border, rgba(128, 128, 128, 0.2));
+        font-size: 0.82rem;
+        color: var(--muted, inherit);
+      }
+      .bpm-adjust[hidden] {
+        display: none;
+      }
+      .bpm-adjust-label {
+        margin-right: auto;
+        font-weight: 500;
+        color: var(--ink, inherit);
+      }
+      .bpm-adjust .mini {
+        width: auto;
+        min-width: 36px;
+        padding: 2px 10px;
+        font-weight: 600;
+      }
     </style>
   </head>
     <body data-page="transcribe">
@@ -2814,6 +2840,11 @@
           <div class="progress-track">
             <div id="analyze-progress-bar" class="progress-fill indeterminate"></div>
           </div>
+        </div>
+        <div id="bpm-adjust" class="bpm-adjust" hidden aria-label="節拍倍率調整">
+          <span class="bpm-adjust-label" id="bpm-adjust-label"></span>
+          <button id="bpm-half" class="mini" type="button" title="將偵測 BPM 減半並同步重算簡譜拍數與小節線">÷2</button>
+          <button id="bpm-double" class="mini" type="button" title="將偵測 BPM 加倍並同步重算簡譜拍數與小節線">×2</button>
         </div>
         <div id="lines"></div>
         <div id="partial" class="partial"></div>
@@ -3258,7 +3289,7 @@
       </form>
     </dialog>
 
-    <script src="./app.js?v=49" type="module"></script>
+    <script src="./app.js?v=50" type="module"></script>
     <script src="./voice.js?v=30" type="module"></script>
   </body>
 </html>

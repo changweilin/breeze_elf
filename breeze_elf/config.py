@@ -97,6 +97,7 @@ class Settings:
     # switcher in 模型與演算法). Offline-first — faster-whisper can only load a CT2
     # model, so this points at a converted Breeze ASR dir on disk, not a HF id.
     asr_breeze_model: str = "models/breeze-asr-25-ct2"
+    asr_breeze_26_model: str = "models/breeze-asr-26-ct2"
     # LoRA post-trained variant (nan/台語 + zh-TW 歌唱域適應) offered as an A/B preset
     # in the model switcher — surfaced only when its CT2 dir exists (see asr_models).
     asr_breeze_nan_model: str = "models/breeze-asr-25-nan-ct2"
@@ -151,6 +152,7 @@ class Settings:
     translate_provider: str = "off"
     translate_target: str = "zh"
     translate_model: str = "models/nllb-200-distilled-600M-ct2"
+    translate_madlad_model: str = "models/madlad400-3b-mt-ct2"
     translate_spm: str = ""
     translate_device: str = "auto"
     translate_compute_type: str = "auto"
@@ -236,6 +238,7 @@ def get_settings() -> Settings:
         asr_device=os.getenv("BREEZE_ASR_DEVICE", "auto"),
         asr_provider=os.getenv("BREEZE_ASR_PROVIDER", "faster-whisper"),
         asr_breeze_model=os.getenv("BREEZE_ASR_BREEZE_MODEL", "models/breeze-asr-25-ct2"),
+        asr_breeze_26_model=os.getenv("BREEZE_ASR_BREEZE_26_MODEL", "models/breeze-asr-26-ct2"),
         asr_breeze_nan_model=os.getenv(
             "BREEZE_ASR_BREEZE_NAN_MODEL", "models/breeze-asr-25-nan-ct2"
         ),
@@ -260,7 +263,10 @@ def get_settings() -> Settings:
         summary_timeout_seconds=max(1.0, _float_env("BREEZE_SUMMARY_TIMEOUT_SECONDS", 60.0)),
         summary_max_chars=max(200, _int_env("BREEZE_SUMMARY_MAX_CHARS", 8000)),
         summary_max_sentences=max(1, _int_env("BREEZE_SUMMARY_MAX_SENTENCES", 5)),
-        translate_provider=_choice_env("BREEZE_TRANSLATE", "off", {"off", "nllb"}),
+        translate_provider=_choice_env("BREEZE_TRANSLATE", "off", {"off", "nllb", "madlad"}),
+        translate_madlad_model=os.getenv(
+            "BREEZE_TRANSLATE_MADLAD_MODEL", "models/madlad400-3b-mt-ct2"
+        ),
         translate_target=os.getenv("BREEZE_TRANSLATE_TARGET", "zh"),
         translate_model=os.getenv(
             "BREEZE_TRANSLATE_MODEL", "models/nllb-200-distilled-600M-ct2"

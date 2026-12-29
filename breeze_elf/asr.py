@@ -206,6 +206,32 @@ class FasterWhisperASR:
             detail = "; ".join(errors) if errors else "no candidates tried"
             raise RuntimeError(f"failed to load Whisper model {self.model_name!r}: {detail}")
 
+    def _prepare_decode_context(
+        self,
+        samples: np.ndarray,
+        language: str,
+        *,
+        languages: Sequence[str] | None = None,
+        prompt_terms: Sequence[str] | None = None,
+        context: str | None = None,
+    ) -> tuple[np.ndarray, tuple[str, ...], str | None, str | None, object]:
+        """Resolve shared audio dtype, language restriction, prompt, and OpenCC converter."""
+        self.load()
+        assert self._model is not None
+
+        audio = samples.astype(np.float32, copy=False)
+        allowed = _normalize_languages(languages, language)
+        auto_detect = not allowed or any(code in _AUTO_LANGUAGES for code in allowed)
+        if auto_detect:
+            whisper_language: str | None = None
+        elif len(allowed) == 1:
+            whisper_language = allowed[0]
+        else:
+            whisper_language = self._resolve_language(audio, allowed)
+        initial_prompt = None if auto_detect else _build_prompt(allowed, prompt_terms, context)
+        converter = self._converter if (auto_detect or "zh" in allowed) else None
+        return audio, allowed, whisper_language, initial_prompt, converter
+
     def transcribe(
         self,
         samples: np.ndarray,

@@ -1226,7 +1226,18 @@ def _meter_from_accents(accents: np.ndarray, *, min_confidence: float = 0.12) ->
         pos = int(means.argmax())
         down = float(means[pos])
         others = float((means.sum() - down) / (m - 1))
-        scored[m] = (((down - others) / (down + others)) if down + others > 0 else 0.0, pos)
+        contrast = ((down - others) / (down + others)) if down + others > 0 else 0.0
+        # Bar-level autocorrelation at lag m rewards true periodic grouping (e.g.
+        # 4/4 with a secondary beat-3 accent) over accidental sub-fold contrast.
+        centered = accents - accents.mean()
+        denom = float(np.dot(centered[:-m], centered[:-m]) * np.dot(centered[m:], centered[m:]))
+        acf = (
+            float(np.dot(centered[:-m], centered[m:]) / math.sqrt(denom))
+            if denom > 1e-12
+            else 0.0
+        )
+        score = 0.3 * contrast + 0.7 * max(0.0, acf) if contrast > 0 else contrast
+        scored[m] = (score, pos)
     best_m, best_score, best_pos = 4, -1.0, 0
     for m in _METER_CHOICES:  # 4 first, so a tie keeps common time
         if m in scored and scored[m][0] > best_score:

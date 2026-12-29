@@ -36,6 +36,9 @@ def builtin_asr_models(settings: Settings) -> list[ASRModelOption]:
     # A/B: the LoRA-adapted nan/台語 + 歌唱 variant, only when its CT2 dir is present —
     # a preset pointing at a missing dir silently falls back to a HF fetch (see memory
     # asr-model-switcher), so gate it on disk.
+    breeze26_model = settings.asr_breeze_26_model
+    if breeze26_model and os.path.isdir(breeze26_model):
+        options.append(ASRModelOption("breeze-26", "Breeze ASR 26", breeze26_model, "breeze"))
     nan_model = settings.asr_breeze_nan_model
     if nan_model and os.path.isdir(nan_model):
         options.append(ASRModelOption("breeze-nan", "Breeze ASR 台語強化", nan_model, "breeze"))
